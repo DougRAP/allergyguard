@@ -10,10 +10,10 @@ export default async (req) => {
     });
   }
 
-  const apiKey = Netlify.env.get("ANTHROPIC_API_KEY");
+  const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     return new Response(
-      JSON.stringify({ error: "API key not configured" }),
+      JSON.stringify({ error: "API key not configured. Set ANTHROPIC_API_KEY in Netlify environment variables and redeploy." }),
       { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }
