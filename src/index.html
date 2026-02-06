@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1B7F6A">
+<title>AllergyGuard — Food Allergy Detection & Meal Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & Base ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #F7F5F0; color: #1A2B2E; min-height: 100vh; min-height: 100dvh;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+button { font-family: inherit; cursor: pointer; border: none; background: none; }
+img { display: block; max-width: 100%; }
+input[type="file"] { display: none; }
+
+/* ── Tokens ───────────────────────────────────────────────── */
+:root {
+  --bg: #F7F5F0; --surface: #FFFFFF; --surface-alt: #F0EDE6;
+  --text: #1A2B2E; --text-soft: #5A6B6E; --text-muted: #8A9699;
+  --accent: #1B7F6A; --accent-light: #E8F5F0; --accent-dark: #156B58;
+  --danger: #C4302B; --danger-light: #FDF0EF; --danger-border: #E8A09D;
+  --warning: #B8660A; --warning-light: #FEF6EC; --warning-border: #E0C48A;
+  --safe: #1B7F6A; --safe-light: #E8F5F0; --safe-border: #A0D4C4;
+  --border: #DDD8CE; --border-light: #EBE7DF;
+  --mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
+  --radius: 12px; --radius-sm: 8px;
+}
+
+/* ── Layout ───────────────────────────────────────────────── */
+.app { max-width: 480px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; position: relative; }
+.screen { display: none; padding: 20px; padding-bottom: 90px; animation: fadeIn 0.25s ease; }
+.screen.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Header ───────────────────────────────────────────────── */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--border-light);
+  position: sticky; top: 0; z-index: 100;
+}
+.header-logo { display: flex; align-items: center; gap: 8px; }
+.header-logo span:first-child { font-size: 22px; }
+.header-logo span:last-child { font-weight: 700; font-size: 17px; letter-spacing: -0.02em; }
+.header-nav { display: flex; gap: 3px; }
+.header-nav button {
+  padding: 6px 12px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 500;
+  color: var(--text-soft); transition: all 0.15s; display: flex; align-items: center; gap: 5px;
+}
+.header-nav button.active { background: var(--accent-light); color: var(--accent); }
+.header-nav button:not(.active):hover { background: var(--surface-alt); }
+
+/* ── Bottom Nav ───────────────────────────────────────────── */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 480px; display: flex; background: var(--surface);
+  border-top: 1px solid var(--border-light); padding: 6px 12px 20px; gap: 4px; z-index: 100;
+}
+.bottom-nav button {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 4px; border-radius: var(--radius-sm); font-size: 10px; font-weight: 500;
+  color: var(--text-muted); transition: all 0.15s;
+}
+.bottom-nav button.active { color: var(--accent); }
+.bottom-nav button .nav-icon { font-size: 20px; }
+
+/* ── Buttons ──────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px 24px; border-radius: var(--radius); font-size: 14px; font-weight: 600;
+  transition: all 0.2s; width: 100%;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-dark); }
+.btn-outline { background: var(--surface); color: var(--text); border: 1.5px solid var(--border); }
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+.btn-saved { background: var(--safe-light); color: var(--safe); border: 1px solid var(--safe-border); }
+
+/* ── Cards ────────────────────────────────────────────────── */
+.card {
+  padding: 14px; border-radius: var(--radius); background: var(--surface);
+  border: 1px solid var(--border-light); margin-bottom: 12px;
+}
+.card-danger { background: var(--danger-light); border-color: var(--danger-border); }
+.card-warning { background: var(--warning-light); border-color: var(--warning-border); }
+.card-safe { background: var(--safe-light); border-color: var(--safe-border); }
+.card-accent { background: linear-gradient(135deg, rgba(27,127,106,0.07) 0%, var(--accent-light) 100%); border-color: rgba(27,127,106,0.15); }
+.card-empty { background: var(--surface-alt); border: 1px dashed var(--border); text-align: center; padding: 40px 20px; }
+
+.card-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.card-title.danger { color: var(--danger); }
+.card-title.warning { color: var(--warning); }
+
+/* ── Allergen Grid ────────────────────────────────────────── */
+.allergen-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px; }
+.allergen-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 14px 8px; border-radius: var(--radius); font-size: 12px; font-weight: 500;
+  border: 1.5px solid var(--border); background: var(--surface); color: var(--text);
+  transition: all 0.15s; position: relative;
+}
+.allergen-btn.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+.allergen-btn .emoji { font-size: 22px; }
+.allergen-btn .check {
+  position: absolute; top: 5px; right: 5px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--accent); color: #fff; font-size: 10px; font-weight: 700;
+  display: none; align-items: center; justify-content: center;
+}
+.allergen-btn.active .check { display: flex; }
+
+/* ── Scan Type Picker ─────────────────────────────────────── */
+.scan-types { display: flex; gap: 8px; margin-bottom: 24px; }
+.scan-type-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 12px 8px; border-radius: var(--radius); font-size: 11px;
+  border: 1.5px solid var(--border); background: var(--surface); color: var(--text-soft);
+  transition: all 0.15s;
+}
+.scan-type-btn.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+.scan-type-btn .emoji { font-size: 20px; }
+.scan-type-btn .label { font-weight: 600; font-size: 12px; }
+.scan-type-btn .desc { font-size: 10px; }
+
+/* ── Capture Area ─────────────────────────────────────────── */
+.capture-area {
+  width: 100%; height: 260px; border-radius: 16px; border: 2px dashed var(--border);
+  background: linear-gradient(135deg, var(--surface-alt) 0%, var(--surface) 100%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  cursor: pointer; transition: all 0.2s;
+}
+.capture-area:hover { border-color: var(--accent); }
+.capture-circle {
+  width: 72px; height: 72px; border-radius: 50%; background: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 20px rgba(27,127,106,0.26); font-size: 32px;
+}
+.capture-label { font-size: 16px; font-weight: 600; color: var(--text); }
+.capture-hint { font-size: 12px; color: var(--text-muted); }
+
+/* ── Alert Banner ─────────────────────────────────────────── */
+.alert-banner {
+  padding: 16px; border-radius: 14px; text-align: center; margin-bottom: 20px;
+}
+.alert-banner.danger { background: var(--danger-light); border: 1.5px solid var(--danger-border); }
+.alert-banner.caution { background: var(--warning-light); border: 1.5px solid var(--warning-border); }
+.alert-banner.safe { background: var(--safe-light); border: 1.5px solid var(--safe-border); }
+.alert-icon { font-size: 36px; margin-bottom: 6px; }
+.alert-title { font-size: 16px; font-weight: 700; letter-spacing: 0.05em; }
+.alert-banner.danger .alert-title { color: var(--danger); }
+.alert-banner.caution .alert-title { color: var(--warning); }
+.alert-banner.safe .alert-title { color: var(--safe); }
+.alert-summary { font-size: 13px; margin-top: 4px; opacity: 0.85; }
+.alert-banner.danger .alert-summary { color: var(--danger); }
+.alert-banner.caution .alert-summary { color: var(--warning); }
+.alert-banner.safe .alert-summary { color: var(--safe); }
+
+/* ── Processing Spinner ───────────────────────────────────── */
+.processing {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 400px; gap: 20px; padding: 40px;
+}
+.spinner {
+  width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--border-light);
+  border-top-color: var(--accent); animation: spin 0.8s linear infinite;
+}
+
+/* ── Results Details ──────────────────────────────────────── */
+.result-image { border-radius: var(--radius); overflow: hidden; margin-bottom: 16px; border: 1px solid var(--border-light); }
+.result-image img { width: 100%; height: 180px; object-fit: cover; }
+
+.allergen-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 0;
+}
+.allergen-row + .allergen-row { border-top: 1px solid rgba(232,160,157,0.27); }
+.allergen-name { font-size: 13px; font-weight: 600; color: var(--danger); }
+.allergen-source { font-size: 11px; color: var(--text-soft); margin-left: 6px; }
+.allergen-badge {
+  font-family: var(--mono); font-size: 10px; font-weight: 600; padding: 2px 8px;
+  border-radius: 6px; color: #fff;
+}
+.allergen-badge.high { background: var(--danger); }
+.allergen-badge.medium { background: var(--warning); }
+.allergen-badge.low { background: var(--text-muted); }
+
+.food-row {
+  display: flex; justify-content: space-between; align-items: center; padding: 6px 0;
+}
+.food-row + .food-row { border-top: 1px solid var(--border-light); }
+.food-name { font-size: 13px; font-weight: 500; color: var(--text); }
+.food-portion { font-size: 11px; color: var(--text-muted); margin-left: 6px; }
+.food-cal { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--accent); }
+
+.macro-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-light); }
+.macro-val { text-align: center; }
+.macro-val .num { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--text); }
+.macro-val .label { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+.btn-row { display: flex; gap: 8px; margin-top: 16px; }
+.btn-row .btn { flex: 1; }
+
+/* ── Log Screen ───────────────────────────────────────────── */
+.daily-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.daily-val { text-align: center; }
+.daily-val .num { font-family: var(--mono); font-size: 22px; font-weight: 700; }
+.daily-val .label { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+.daily-count { font-size: 12px; color: var(--text-soft); text-align: center; margin-top: 10px; }
+
+.meal-item {
+  display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--border-light);
+}
+.meal-item + .meal-item { margin-top: 10px; }
+.meal-img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+.meal-info { flex: 1; min-width: 0; }
+.meal-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meal-macros { display: flex; gap: 10px; margin-top: 4px; }
+.meal-macros span { font-size: 11px; }
+.meal-macros .cal { font-family: var(--mono); color: var(--accent); font-weight: 600; }
+.meal-macros .macro { color: var(--text-muted); }
+.meal-meta { font-size: 10px; color: var(--text-muted); margin-top: 3px; }
+.meal-meta .allergen-flag { color: var(--danger); margin-left: 6px; }
+
+/* ── Celiac Toggle ────────────────────────────────────────── */
+.celiac-card {
+  display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--radius);
+  background: var(--warning-light); border: 1px solid var(--warning-border);
+  cursor: pointer; margin-bottom: 20px;
+}
+.checkbox {
+  width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: all 0.2s; font-size: 12px; font-weight: 700; color: #fff;
+}
+.checkbox.active { background: var(--accent); border-color: var(--accent); }
+
+/* ── Disclaimer ───────────────────────────────────────────── */
+.disclaimer {
+  padding: 14px; border-radius: var(--radius); background: var(--surface-alt);
+  border: 1px solid var(--border-light); margin-bottom: 20px;
+}
+.disclaimer-header { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+.disclaimer p { font-size: 12px; color: var(--text-soft); line-height: 1.5; }
+
+/* ── Utilities ────────────────────────────────────────────── */
+.section-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
+.section-sub { font-size: 13px; color: var(--text-soft); margin-bottom: 16px; }
+.section-label { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.center { text-align: center; }
+.mt-8 { margin-top: 8px; }
+.mt-16 { margin-top: 16px; }
+.mb-12 { margin-bottom: 12px; }
+.mb-32 { margin-bottom: 32px; }
+.risk-item { font-size: 12px; color: var(--text-soft); padding: 3px 0; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ═══ HEADER ═══ -->
+  <div class="header" id="header" style="display:none">
+    <div class="header-logo"><span>🛡️</span><span>AllergyGuard</span></div>
+    <div class="header-nav">
+      <button data-nav="scan" class="active"><span>📷</span> Scan</button>
+      <button data-nav="log"><span>📊</span> Log</button>
+      <button data-nav="profile"><span>👤</span> Profile</button>
+    </div>
+  </div>
+
+  <!-- ═══ SETUP SCREEN ═══ -->
+  <div class="screen active" id="screen-setup">
+    <div class="center mb-32">
+      <div style="font-size:48px; margin-bottom:12px">🛡️</div>
+      <h1 class="section-title" style="font-size:26px">Welcome to AllergyGuard</h1>
+      <p class="section-sub">Scan food with AI to detect allergens and track your intake.</p>
+    </div>
+    <h2 class="section-label">Set up your allergen profile</h2>
+    <p class="section-sub">Select all that apply for accurate detection.</p>
+    <div class="allergen-grid" id="allergenGrid"></div>
+    <div class="celiac-card" id="celiacToggle">
+      <div class="checkbox" id="celiacCheck"></div>
+      <div>
+        <div style="font-size:14px; font-weight:600">Celiac Disease</div>
+        <div style="font-size:12px; color:var(--text-soft)">Enables strict gluten detection with cross-contamination alerts</div>
+      </div>
+    </div>
+    <div class="disclaimer">
+      <div class="disclaimer-header"><span>⚕️</span> Medical Disclaimer</div>
+      <p>This app assists with allergen awareness but is not a medical device. Always read labels and consult healthcare providers.</p>
+    </div>
+    <button class="btn btn-primary" id="startBtn">Start Scanning →</button>
+  </div>
+
+  <!-- ═══ SCAN SCREEN ═══ -->
+  <div class="screen" id="screen-scan">
+    <h2 class="section-title">Scan Your Food</h2>
+    <p class="section-sub">Take a photo or upload an image for instant AI analysis.</p>
+    <div class="scan-types" id="scanTypes">
+      <button class="scan-type-btn active" data-type="plate">
+        <span class="emoji">🍽️</span><span class="label">My Plate</span><span class="desc">Track intake</span>
+      </button>
+      <button class="scan-type-btn" data-type="menu">
+        <span class="emoji">📋</span><span class="label">Menu</span><span class="desc">Check before ordering</span>
+      </button>
+      <button class="scan-type-btn" data-type="label">
+        <span class="emoji">🏷️</span><span class="label">Label</span><span class="desc">Scan ingredients</span>
+      </button>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" capture="environment">
+    <button class="capture-area" id="captureBtn">
+      <div class="capture-circle">📷</div>
+      <div class="capture-label">Tap to Capture or Upload</div>
+      <div class="capture-hint" id="captureHint">Photo of your food</div>
+    </button>
+    <div id="noProfileWarning" class="hidden" style="margin-top:16px; padding:12px; border-radius:10px; background:var(--warning-light); border:1px solid var(--warning-border); font-size:12px; color:var(--warning);">
+      ⚠️ No allergens selected. Set up your profile for personalized alerts.
+    </div>
+  </div>
+
+  <!-- ═══ PROCESSING SCREEN ═══ -->
+  <div class="screen" id="screen-processing">
+    <div class="processing">
+      <div class="spinner"></div>
+      <div id="progressText" style="font-size:15px; font-weight:500">Analyzing...</div>
+      <div style="font-size:12px; color:var(--text-muted)">Identifying foods, checking allergens, estimating nutrition...</div>
+    </div>
+  </div>
+
+  <!-- ═══ RESULT SCREEN ═══ -->
+  <div class="screen" id="screen-result">
+    <div id="resultContent"></div>
+  </div>
+
+  <!-- ═══ LOG SCREEN ═══ -->
+  <div class="screen" id="screen-log">
+    <h2 class="section-title">Today's Intake</h2>
+    <div id="logContent"></div>
+  </div>
+
+  <!-- ═══ PROFILE SCREEN ═══ -->
+  <div class="screen" id="screen-profile">
+    <h2 class="section-title">Your Allergen Profile</h2>
+    <p class="section-sub">Update your allergens for accurate detection.</p>
+    <div class="allergen-grid" id="profileAllergenGrid"></div>
+    <div class="celiac-card" id="profileCeliacToggle">
+      <div class="checkbox" id="profileCeliacCheck"></div>
+      <div>
+        <div style="font-size:14px; font-weight:600">Celiac Disease</div>
+        <div style="font-size:12px; color:var(--text-soft)">Strict gluten detection with cross-contamination alerts</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="saveProfileBtn">Save Profile</button>
+  </div>
+
+  <!-- ═══ BOTTOM NAV ═══ -->
+  <div class="bottom-nav" id="bottomNav" style="display:none">
+    <button data-nav="scan" class="active"><span class="nav-icon">📷</span>Scan</button>
+    <button data-nav="log"><span class="nav-icon">📊</span>Log</button>
+    <button data-nav="profile"><span class="nav-icon">👤</span>Profile</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+//  AllergyGuard App
+// ════════════════════════════════════════════════════════════
+
+const ALLERGENS = [
+  { id:"dairy", name:"Milk/Dairy", emoji:"🥛" },
+  { id:"eggs", name:"Eggs", emoji:"🥚" },
+  { id:"fish", name:"Fish", emoji:"🐟" },
+  { id:"shellfish", name:"Shellfish", emoji:"🦐" },
+  { id:"treenuts", name:"Tree Nuts", emoji:"🌰" },
+  { id:"peanuts", name:"Peanuts", emoji:"🥜" },
+  { id:"wheat", name:"Wheat/Gluten", emoji:"🌾" },
+  { id:"soy", name:"Soy", emoji:"🫘" },
+  { id:"sesame", name:"Sesame", emoji:"⚪" },
+];
+
+// ── State ────────────────────────────────────────────────────
+let state = {
+  allergens: [],
+  celiac: false,
+  meals: [],
+  scanType: "plate",
+  currentResult: null,
+  currentImageUrl: null,
+};
+
+function loadState() {
+  try {
+    const p = localStorage.getItem("ag-profile");
+    if (p) { const d = JSON.parse(p); state.allergens = d.allergens || []; state.celiac = d.celiac || false; }
+    const m = localStorage.getItem("ag-meals");
+    if (m) state.meals = JSON.parse(m);
+  } catch(e) { console.error("Load error:", e); }
+}
+
+function saveProfile() {
+  localStorage.setItem("ag-profile", JSON.stringify({ allergens: state.allergens, celiac: state.celiac }));
+}
+
+function saveMeals() {
+  localStorage.setItem("ag-meals", JSON.stringify(state.meals));
+}
+
+// ── Navigation ───────────────────────────────────────────────
+function showScreen(name) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  const el = document.getElementById("screen-" + name);
+  if (el) el.classList.add("active");
+
+  const showChrome = name !== "setup";
+  document.getElementById("header").style.display = showChrome ? "flex" : "none";
+  document.getElementById("bottomNav").style.display = showChrome ? "flex" : "none";
+
+  // Update nav active states
+  document.querySelectorAll("[data-nav]").forEach(b => {
+    b.classList.toggle("active", b.dataset.nav === name);
+  });
+
+  // Refresh dynamic content
+  if (name === "log") renderLog();
+  if (name === "profile") renderProfileScreen();
+  if (name === "scan") renderScanHint();
+}
+
+// ── Allergen Grid Builder ────────────────────────────────────
+function buildAllergenGrid(containerId, onToggle) {
+  const grid = document.getElementById(containerId);
+  grid.innerHTML = "";
+  ALLERGENS.forEach(a => {
+    const btn = document.createElement("button");
+    btn.className = "allergen-btn" + (state.allergens.includes(a.id) ? " active" : "");
+    btn.innerHTML = `<span class="check">✓</span><span class="emoji">${a.emoji}</span><span>${a.name}</span>`;
+    btn.addEventListener("click", () => {
+      if (state.allergens.includes(a.id)) {
+        state.allergens = state.allergens.filter(x => x !== a.id);
+      } else {
+        state.allergens.push(a.id);
+      }
+      onToggle();
+      btn.classList.toggle("active", state.allergens.includes(a.id));
+    });
+    grid.appendChild(btn);
+  });
+}
+
+function updateCeliacUI(checkEl) {
+  checkEl.classList.toggle("active", state.celiac);
+  checkEl.textContent = state.celiac ? "✓" : "";
+}
+
+// ── Setup Screen ─────────────────────────────────────────────
+function initSetup() {
+  buildAllergenGrid("allergenGrid", () => {});
+  updateCeliacUI(document.getElementById("celiacCheck"));
+
+  document.getElementById("celiacToggle").addEventListener("click", () => {
+    state.celiac = !state.celiac;
+    updateCeliacUI(document.getElementById("celiacCheck"));
+  });
+
+  document.getElementById("startBtn").addEventListener("click", () => {
+    saveProfile();
+    showScreen("scan");
+  });
+}
+
+// ── Profile Screen ───────────────────────────────────────────
+function renderProfileScreen() {
+  buildAllergenGrid("profileAllergenGrid", () => saveProfile());
+  updateCeliacUI(document.getElementById("profileCeliacCheck"));
+}
+
+document.getElementById("profileCeliacToggle").addEventListener("click", () => {
+  state.celiac = !state.celiac;
+  saveProfile();
+  updateCeliacUI(document.getElementById("profileCeliacCheck"));
+});
+
+document.getElementById("saveProfileBtn").addEventListener("click", () => {
+  saveProfile();
+  showScreen("scan");
+});
+
+// ── Scan Screen ──────────────────────────────────────────────
+function renderScanHint() {
+  const hints = { plate: "Photo of your food", menu: "Photo of the menu", label: "Photo of the ingredient label" };
+  document.getElementById("captureHint").textContent = hints[state.scanType] || hints.plate;
+  document.getElementById("noProfileWarning").classList.toggle("hidden", state.allergens.length > 0);
+}
+
+document.getElementById("scanTypes").addEventListener("click", (e) => {
+  const btn = e.target.closest(".scan-type-btn");
+  if (!btn) return;
+  state.scanType = btn.dataset.type;
+  document.querySelectorAll(".scan-type-btn").forEach(b => b.classList.toggle("active", b === btn));
+  renderScanHint();
+});
+
+document.getElementById("captureBtn").addEventListener("click", () => {
+  document.getElementById("fileInput").click();
+});
+
+document.getElementById("fileInput").addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  e.target.value = ""; // reset for same-file re-select
+
+  // Show processing
+  showScreen("processing");
+  document.getElementById("progressText").textContent = "Reading image...";
+
+  try {
+    // Read image as base64
+    const base64 = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result.split(",")[1]);
+      r.onerror = () => rej(new Error("Failed to read file"));
+      r.readAsDataURL(file);
+    });
+
+    state.currentImageUrl = URL.createObjectURL(file);
+    document.getElementById("progressText").textContent = "AI analyzing food...";
+
+    // Get allergen names for the API
+    const allergenNames = state.allergens.map(id => ALLERGENS.find(a => a.id === id)?.name).filter(Boolean);
+
+    // Call our Netlify function
+    const resp = await fetch("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        base64Image: base64,
+        allergens: allergenNames,
+        scanType: state.scanType,
+        hasCeliac: state.celiac,
+      }),
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.error || "Analysis failed");
+    }
+
+    const result = await resp.json();
+    state.currentResult = result;
+    renderResult(result);
+    showScreen("result");
+
+  } catch (err) {
+    console.error("Analysis error:", err);
+    document.getElementById("progressText").textContent = "Analysis failed — " + err.message;
+    setTimeout(() => showScreen("scan"), 2500);
+  }
+});
+
+// ── Result Screen ────────────────────────────────────────────
+function renderResult(r) {
+  const alertMap = {
+    danger: { icon:"🚫", title:"ALLERGENS DETECTED", cls:"danger" },
+    caution: { icon:"⚠️", title:"USE CAUTION", cls:"caution" },
+    safe: { icon:"✅", title:"APPEARS SAFE", cls:"safe" },
+  };
+  const alert = alertMap[r.alert_level] || alertMap.safe;
+
+  let html = `
+    <div class="alert-banner ${alert.cls}">
+      <div class="alert-icon">${alert.icon}</div>
+      <div class="alert-title">${alert.title}</div>
+      <div class="alert-summary">${r.summary || ""}</div>
+    </div>`;
+
+  // Image
+  if (state.currentImageUrl) {
+    html += `<div class="result-image"><img src="${state.currentImageUrl}" alt="Scanned food"></div>`;
+  }
+
+  // Allergens
+  if (r.allergens_detected?.length > 0) {
+    html += `<div class="card card-danger"><div class="card-title danger">🚨 Allergens Found</div>`;
+    r.allergens_detected.forEach(a => {
+      html += `<div class="allergen-row">
+        <div><span class="allergen-name">${a.name}</span><span class="allergen-source">via ${a.source}</span></div>
+        <span class="allergen-badge ${a.severity || "medium"}">${a.confidence || "med"} conf.</span>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Hidden risks
+  if (r.hidden_risks?.length > 0) {
+    html += `<div class="card card-warning"><div class="card-title warning">👁️ Watch For</div>`;
+    r.hidden_risks.forEach(risk => { html += `<div class="risk-item">• ${risk}</div>`; });
+    html += `</div>`;
+  }
+
+  // Foods & nutrition
+  if (r.foods?.length > 0) {
+    html += `<div class="card"><div class="card-title">🍽️ Food Detected</div>`;
+    r.foods.forEach(f => {
+      html += `<div class="food-row">
+        <div><span class="food-name">${f.name}</span><span class="food-portion">${f.portion || ""}</span></div>
+        <span class="food-cal">${f.calories || 0} cal</span>
+      </div>`;
+    });
+    if (r.total) {
+      html += `<div class="macro-grid">
+        <div class="macro-val"><div class="num">${r.total.calories || 0}</div><div class="label">Calories</div></div>
+        <div class="macro-val"><div class="num">${r.total.protein || 0}g</div><div class="label">Protein</div></div>
+        <div class="macro-val"><div class="num">${r.total.carbs || 0}g</div><div class="label">Carbs</div></div>
+        <div class="macro-val"><div class="num">${r.total.fat || 0}g</div><div class="label">Fat</div></div>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+
+  // Actions
+  html += `<div class="btn-row">
+    <button class="btn btn-primary" id="logMealBtn">Log Meal</button>
+    <button class="btn btn-outline" id="scanAgainBtn">Scan Again</button>
+  </div>`;
+
+  document.getElementById("resultContent").innerHTML = html;
+
+  // Wire up buttons
+  document.getElementById("logMealBtn").addEventListener("click", () => {
+    const meal = { ...r, imageUrl: state.currentImageUrl, timestamp: Date.now() };
+    state.meals.push(meal);
+    saveMeals();
+    const btn = document.getElementById("logMealBtn");
+    btn.className = "btn btn-saved";
+    btn.textContent = "✓ Logged";
+    btn.disabled = true;
+  });
+
+  document.getElementById("scanAgainBtn").addEventListener("click", () => showScreen("scan"));
+}
+
+// ── Log Screen ───────────────────────────────────────────────
+function renderLog() {
+  const today = new Date().toDateString();
+  const todayMeals = state.meals.filter(m => new Date(m.timestamp).toDateString() === today);
+  const totals = todayMeals.reduce((a, m) => ({
+    cal: a.cal + (m.total?.calories || 0),
+    p: a.p + (m.total?.protein || 0),
+    c: a.c + (m.total?.carbs || 0),
+    f: a.f + (m.total?.fat || 0),
+  }), { cal: 0, p: 0, c: 0, f: 0 });
+
+  let html = `
+    <div class="card card-accent mt-16 mb-12">
+      <div class="daily-grid">
+        <div class="daily-val"><div class="num" style="color:var(--accent)">${Math.round(totals.cal)}</div><div class="label">Calories</div></div>
+        <div class="daily-val"><div class="num" style="color:#5B7FD6">${Math.round(totals.p)}g</div><div class="label">Protein</div></div>
+        <div class="daily-val"><div class="num" style="color:var(--warning)">${Math.round(totals.c)}g</div><div class="label">Carbs</div></div>
+        <div class="daily-val"><div class="num" style="color:#C06B8A">${Math.round(totals.f)}g</div><div class="label">Fat</div></div>
+      </div>
+      <div class="daily-count">${todayMeals.length} meal${todayMeals.length !== 1 ? "s" : ""} logged today</div>
+    </div>`;
+
+  if (state.meals.length === 0) {
+    html += `<div class="card-empty"><div style="font-size:40px; margin-bottom:8px">🍽️</div>
+      <div style="font-size:14px; font-weight:500; color:var(--text-soft)">No meals logged yet</div>
+      <div style="font-size:12px; color:var(--text-muted); margin-top:4px">Scan your food to start tracking</div></div>`;
+  } else {
+    [...state.meals].reverse().forEach(m => {
+      const d = new Date(m.timestamp);
+      const isToday = d.toDateString() === today;
+      const time = isToday ? d.toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }) : d.toLocaleDateString();
+      const names = m.foods?.map(f => f.name).join(", ") || "Meal";
+      const allergenCount = m.allergens_detected?.length || 0;
+
+      html += `<div class="meal-item">`;
+      if (m.imageUrl) html += `<img class="meal-img" src="${m.imageUrl}" alt="">`;
+      html += `<div class="meal-info">
+        <div class="meal-name">${names}</div>
+        <div class="meal-macros">
+          <span class="cal">${m.total?.calories || 0} cal</span>
+          <span class="macro">P: ${m.total?.protein || 0}g</span>
+          <span class="macro">C: ${m.total?.carbs || 0}g</span>
+          <span class="macro">F: ${m.total?.fat || 0}g</span>
+        </div>
+        <div class="meal-meta">${time}${allergenCount > 0 ? `<span class="allergen-flag">⚠ ${allergenCount} allergen${allergenCount > 1 ? "s" : ""}</span>` : ""}</div>
+      </div></div>`;
+    });
+  }
+
+  document.getElementById("logContent").innerHTML = html;
+}
+
+// ── Nav Wiring ───────────────────────────────────────────────
+document.querySelectorAll("[data-nav]").forEach(btn => {
+  btn.addEventListener("click", () => showScreen(btn.dataset.nav));
+});
+
+// ── Boot ─────────────────────────────────────────────────────
+loadState();
+const hasProfile = localStorage.getItem("ag-profile");
+if (hasProfile) {
+  initSetup(); // still build the grid
+  showScreen("scan");
+} else {
+  initSetup();
+  showScreen("setup");
+}
+</script>
+
+</body>
+</html>
